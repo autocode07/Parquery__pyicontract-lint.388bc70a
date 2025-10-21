@@ -99,17 +99,23 @@ class _AstroidVisitor:
 
     If the visit function has not been defined, ``visit_generic`` is invoked.
     """
-
-    assert "generic" not in [cls.__class__.__name__ for cls in astroid.ALL_NODE_CLASSES]
+    assert 'generic' not in [cls.__class__.__name__ for cls in astroid.
+        ALL_NODE_CLASSES]
 
     def visit(self, node: astroid.node_classes.NodeNG):
         """Enter the visitor."""
-        func_name = "visit_" + node.__class__.__name__
-        func = getattr(self, func_name, self.visit_generic)
-        return func(node)
+        # Get the class name and convert to visit method name
+        method_name = 'visit_' + node.__class__.__name__.lower()
+        
+        # Try to get the specific visit method, fall back to visit_generic
+        method = getattr(self, method_name, self.visit_generic)
+        
+        # Call the method with the node
+        method(node)
 
     def visit_generic(self, node: astroid.node_classes.NodeNG) -> None:
         """Propagate the visit to the children."""
+        # Visit all child nodes recursively
         for child in node.get_children():
             self.visit(child)
 
