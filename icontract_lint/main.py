@@ -64,7 +64,7 @@ def _main(args: Args, stream: TextIO) -> int:
     return 0
 
 
-def main() -> int:
+def main() ->int:
     """Wrap the main routine so that it can be tested."""
-    args = parse_args(sys_argv=sys.argv)
+    args = parse_args(sys.argv)
     return _main(args=args, stream=sys.stdout)
