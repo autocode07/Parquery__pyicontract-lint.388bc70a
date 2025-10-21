@@ -18,13 +18,10 @@ class Args:
 
     def __init__(self, args: Any) -> None:
         """Initialize with arguments parsed with ``argparse``."""
-        assert isinstance(args.paths, list)
-        assert all(isinstance(pth, str) for pth in args.paths)
-
-        self.dont_panic = bool(args.dont_panic)
-        self.format = str(args.format)
-        self.version = bool(args.version)
-        self.paths = [pathlib.Path(pth) for pth in args.paths]
+        self.dont_panic = args.dont_panic
+        self.format = args.format
+        self.version = args.version
+        self.paths = args.paths
 
 
 def parse_args(sys_argv: List[str]) -> Args:
