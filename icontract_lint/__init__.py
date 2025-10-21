@@ -270,58 +270,58 @@ class _LintVisitor(_AstroidVisitor):
         Verify a snapshot decorator.
 
         :param node: the decorator node
-        :param pytype: inferred type of the decorator
         :param func_arg_set: arguments of the wrapped function
         """
-        # Find the ``capture=...`` node
-        capture_node = None  # type: Optional[astroid.node_classes.NodeNG]
-        if node.args:
-            capture_node = node.args[0]
-        elif node.keywords:
+        # Check if capture argument is present
+        has_capture = False
+        capture_node = None
+    
+        # Look for capture in keyword arguments
+        if node.keywords:
             for keyword_node in node.keywords:
                 if keyword_node.arg == "capture":
+                    has_capture = True
                     capture_node = keyword_node.value
-        else:
+                    break
+    
+        # If no capture argument found, report error
+        if not has_capture:
             self.errors.append(
                 Error(
                     identifier=ErrorID.SNAPSHOT_WO_CAPTURE,
-                    description="The snapshot decorator lacks the capture function.",
+                    description="Snapshot decorator is missing the capture argument.",
                     filename=self._filename,
                     lineno=node.lineno))
             return
-
-        # Infer the capture so as to resolve functions by name etc.
-        assert capture_node is not None, "Expected capture_node to be set in the preceding execution paths."
-        try:
-            capture = next(capture_node.infer())
-        except astroid.exceptions.NameInferenceError:
-            # Ignore uninferrable captures
-            return
-
-        assert isinstance(capture, (astroid.nodes.Lambda, astroid.nodes.FunctionDef)), \
-            "Expected the inferred capture to be either a lambda or a function definition, but got: {}".format(
-                capture)
-
-        capture_args = capture.argnames()
-
-        if len(capture_args) > 1:
-            self.errors.append(
-                Error(
-                    identifier=ErrorID.SNAPSHOT_INVALID_ARG,
-                    description="Snapshot capture function expects at most one argument, but got: {}".format(
-                        capture_args),
-                    filename=self._filename,
-                    lineno=node.lineno))
-            return
-
-        if len(capture_args) == 1 and capture_args[0] not in func_arg_set:
-            self.errors.append(
-                Error(
-                    identifier=ErrorID.SNAPSHOT_INVALID_ARG,
-                    description="Snapshot argument is missing in the function signature: {}".format(capture_args[0]),
-                    filename=self._filename,
-                    lineno=node.lineno))
-            return
+    
+        # Extract arguments from the capture function if it's a lambda or function
+        if capture_node:
+            try:
+                # Try to get the arguments from the capture function
+                capture_arg_set = set()
+            
+                if isinstance(capture_node, astroid.nodes.Lambda):
+                    if capture_node.args and capture_node.args.args:
+                        capture_arg_set = {arg.name for arg in capture_node.args.args}
+                elif hasattr(capture_node, 'args') and capture_node.args:
+                    if hasattr(capture_node.args, 'args'):
+                        capture_arg_set = {arg.name for arg in capture_node.args.args}
+            
+                # Check if capture arguments are valid (must be subset of function arguments)
+                if capture_arg_set:
+                    diff = capture_arg_set.difference(func_arg_set)
+                    if diff:
+                        self.errors.append(
+                            Error(
+                                identifier=ErrorID.SNAPSHOT_INVALID_ARG,
+                                description="Snapshot capture argument(s) are missing in the function signature: {}".format(
+                                    ", ".join(sorted(diff))),
+                                filename=self._filename,
+                                lineno=node.lineno))
+                            
+            except (AttributeError, TypeError):
+                # If we can't analyze the capture function, skip argument validation
+                pass
 
     def _check_func_decorator(self, node: astroid.nodes.Call, decorator: astroid.bases.Instance, func_arg_set: Set[str],
                               func_has_result: bool) -> None:
