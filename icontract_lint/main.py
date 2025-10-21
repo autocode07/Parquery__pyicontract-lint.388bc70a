@@ -35,16 +35,8 @@ def parse_args(sys_argv: List[str]) -> Args:
     parser.add_argument("--version", help="Display the version and return immediately", action='store_true')
     parser.add_argument("paths", help="Specify paths to check (directories and files).", nargs="*")
 
-    args = parser.parse_args(sys_argv[1:])
-
-    return Args(args=args)
-
-
 def _main(args: Args, stream: TextIO) -> int:
     """Execute the main routine."""
-    if args.version:
-        stream.write("{}{}".format(pyicontract_lint_meta.__version__, os.linesep))
-        return 0
 
     errors = icontract_lint.check_paths(paths=args.paths)
 
@@ -53,10 +45,8 @@ def _main(args: Args, stream: TextIO) -> int:
             stream.write("No errors detected.{}".format(os.linesep))
         else:
             icontract_lint.output_verbose(errors=errors, stream=stream)
-    elif args.format == 'json':
-        icontract_lint.output_json(errors=errors, stream=stream)
-    else:
-        raise NotImplementedError("Unhandled format: {}".format(args.format))
+
+    return 0
 
     if not args.dont_panic and errors:
         return 1
